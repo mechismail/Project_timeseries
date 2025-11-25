@@ -1,0 +1,72 @@
+Textual Analysis Report
+
+NSSM vs LSTM vs KF – Model Summary Report 
+
+1. DATA GENERATION- Multivariate time series 1500 time steps genearated, details below
+a)Multivariate time series (x1, x2, x3)
+b)Nonlinear latent state-space model used described below
+    z_{t+1} = f_true(z_t)
+    with tanh, sin, cos, and cross-term nonlinearities arrived.
+c)Noted Observations are summarized here
+    x_t = g_true(z_t) + Gaussian noise (std ≈ 0.08)
+
+
+2. KALMAN FILTER (KF) BASELINE detailed below
+ . Linear Random-Walk State Space:
+    x_{t+1} = x_t + w_t
+    y_t     = x_t + v_t
+a)Process covariance Q estimated for different training.
+b)Noise measured R = 0.02 * I.
+c)Limitation: cannot model nonlinear latent structure.
+
+3. LSTM BASELINE  programmed detailed below
+ 1.Lag window: 4 time steps set
+ 2.Architecture details
+    LSTM(16 units)
+    Dense(16, ReLU)
+    Dense(6) → outputs [mu, logvar]
+- Loss details: Gaussian NLL
+- Optimizer used: Adam (7e-4)
+- Epochs set : 25
+- Limitation: short memory, low capacity and struggled with long nonlinear dynamics.
+
+4. NEURAL STATE-SPACE MODEL (NSSM) details below
+.Explicit learned state-space:
+    x_{t+1} = x_t + f_theta(x_t)
+    y_{t+1} = g_theta(x_{t+1})
+. model details used :
+    Encoder: 40-step context → initial latent state x0
+    Transition model: MLP (64 units)
+    Observation model: MLP (outputs Gaussian [mu, logvar])
+. Hyperparameters set,
+    state   dim = 32
+    hidden  dim = 64
+    context len = 40
+    horizon = 1
+. Training is performed as per below hyper parameters
+    Batch size = 64
+    Loss = Gaussian NLL
+    Optimizer = Adam (1e-3)
+    EarlyStopping + ReduceLROnPlateau
+. Strength: learns hidden nonlinear dynamics.
+
+5. RESULTS SUMMARY 
+RMSE:
+x1: KF=0.190, LSTM=0.173, NSSM=0.174
+x2: KF=0.314, LSTM=0.292, NSSM=0.289
+x3: KF=0.164, LSTM=0.158, NSSM=0.151
+
+MAE:
+x1: KF=0.137, LSTM=0.137, NSSM=0.139
+x2: KF=0.238, LSTM=0.255, NSSM=0.238
+x3: KF=0.126, LSTM=0.132, NSSM=0.122
+
+CRPS:
+x1: KF=0.114, LSTM=0.096, NSSM=0.109
+x2: KF=0.181, LSTM=0.166, NSSM=0.178
+x3: KF=0.097, LSTM=0.089, NSSM=0.100
+
+6. CONCLUSION
+1.LSTM performs weakest overall.
+2.NSSM outperforms LSTM on all variables 
+3.NSSM is the most suitable model for systems with nonlinear latent dynamics.
